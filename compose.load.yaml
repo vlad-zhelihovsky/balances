@@ -1,0 +1,26 @@
+services:
+  php:
+    image: ${LOAD_IMAGE:?}
+    build:
+      target: test
+    env_file: !override [.env.load]
+    volumes: !reset []
+    command: [sh, -ec, "php bin/console doctrine:database:create --if-not-exists && php bin/console doctrine:migrations:migrate -n && php bin/console balances:setup"]
+  worker:
+    image: ${LOAD_IMAGE:?}
+    env_file: !override [.env.load]
+    volumes: !reset []
+  publisher:
+    image: ${LOAD_IMAGE:?}
+    env_file: !override [.env.load]
+    volumes: !reset []
+  postgres:
+    ports: !reset []
+    networks:
+      default:
+        aliases: [load-postgres]
+  rabbitmq:
+    ports: !reset []
+    networks:
+      default:
+        aliases: [load-rabbitmq]

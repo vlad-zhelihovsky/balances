@@ -1,0 +1,101 @@
+{
+  "credit": {
+    "expected": "Credit 10050 EUR minor units once.",
+    "messages": [
+      "{\"version\":1,\"operationId\":\"{uuid}\",\"type\":\"credit\",\"userId\":\"{numberId}\",\"currency\":\"EUR\",\"amountMinor\":\"10050\"}"
+    ]
+  },
+  "debit": {
+    "expected": "Debit 50 from a funded account.",
+    "messages": [
+      "{\"version\":1,\"operationId\":\"fund-d-{runId}\",\"type\":\"credit\",\"userId\":\"debit-{runId}\",\"currency\":\"EUR\",\"amountMinor\":\"100\"}",
+      "{\"version\":1,\"operationId\":\"debit-{runId}\",\"type\":\"debit\",\"userId\":\"debit-{runId}\",\"currency\":\"EUR\",\"amountMinor\":\"50\"}"
+    ]
+  },
+  "transfer": {
+    "expected": "Transfer 30 to bob.",
+    "messages": [
+      "{\"version\":1,\"operationId\":\"fund-t-{runId}\",\"type\":\"credit\",\"userId\":\"transfer-{runId}\",\"currency\":\"EUR\",\"amountMinor\":\"100\"}",
+      "{\"version\":1,\"operationId\":\"transfer-{runId}\",\"type\":\"transfer\",\"userId\":\"transfer-{runId}\",\"currency\":\"EUR\",\"amountMinor\":\"30\",\"recipientId\":\"{numberId}\"}"
+    ]
+  },
+  "confirm": {
+    "expected": "Reserve 30, then confirm the hold.",
+    "messages": [
+      "{\"version\":1,\"operationId\":\"fund-confirm-{runId}\",\"type\":\"credit\",\"userId\":\"confirm-{runId}\",\"currency\":\"EUR\",\"amountMinor\":\"100\"}",
+      "{\"version\":1,\"operationId\":\"reserve-confirm-{runId}\",\"type\":\"reserve\",\"userId\":\"confirm-{runId}\",\"currency\":\"EUR\",\"amountMinor\":\"30\",\"holdId\":\"confirm-{runId}\"}",
+      "{\"version\":1,\"operationId\":\"confirm-{runId}\",\"type\":\"confirm\",\"holdId\":\"confirm-{runId}\"}"
+    ]
+  },
+  "cancel": {
+    "expected": "Reserve 30, then cancel the hold.",
+    "messages": [
+      "{\"version\":1,\"operationId\":\"fund-cancel-{runId}\",\"type\":\"credit\",\"userId\":\"cancel-{runId}\",\"currency\":\"EUR\",\"amountMinor\":\"100\"}",
+      "{\"version\":1,\"operationId\":\"reserve-cancel-{runId}\",\"type\":\"reserve\",\"userId\":\"cancel-{runId}\",\"currency\":\"EUR\",\"amountMinor\":\"30\",\"holdId\":\"cancel-{runId}\"}",
+      "{\"version\":1,\"operationId\":\"cancel-{runId}\",\"type\":\"cancel\",\"holdId\":\"cancel-{runId}\"}"
+    ]
+  },
+  "business": {
+    "expected": "Rejected with insufficient_funds and self_transfer.",
+    "messages": [
+      "{\"version\":1,\"operationId\":\"overdraw-{runId}\",\"type\":\"debit\",\"userId\":\"business-{runId}\",\"currency\":\"EUR\",\"amountMinor\":\"999999\"}",
+      "{\"version\":1,\"operationId\":\"self-{runId}\",\"type\":\"transfer\",\"userId\":\"self-{runId}\",\"currency\":\"EUR\",\"amountMinor\":\"30\",\"recipientId\":\"self-{runId}\"}"
+    ]
+  },
+  "duplicate": {
+    "expected": "One credit and one event.",
+    "messages": [
+      "{\"version\":1,\"operationId\":\"dup-{runId}\",\"type\":\"credit\",\"userId\":\"duplicate-{runId}\",\"currency\":\"EUR\",\"amountMinor\":\"25\"}",
+      "{\"version\":1,\"operationId\":\"dup-{runId}\",\"type\":\"credit\",\"userId\":\"duplicate-{runId}\",\"currency\":\"EUR\",\"amountMinor\":\"25\"}"
+    ]
+  },
+  "conflict": {
+    "expected": "First credit applied, second goes to failed.",
+    "messages": [
+      "{\"version\":1,\"operationId\":\"conflict-{runId}\",\"type\":\"credit\",\"userId\":\"conflict-{runId}\",\"currency\":\"EUR\",\"amountMinor\":\"25\"}",
+      "{\"version\":1,\"operationId\":\"conflict-{runId}\",\"type\":\"credit\",\"userId\":\"conflict-{runId}\",\"currency\":\"EUR\",\"amountMinor\":\"30\"}"
+    ]
+  },
+  "retry": {
+    "expected": "Early confirmation retries until reservation is available.",
+    "messages": [
+      "{\"version\":1,\"operationId\":\"early-{runId}\",\"type\":\"confirm\",\"holdId\":\"early-{runId}\"}",
+      "{\"version\":1,\"operationId\":\"fund-early-{runId}\",\"type\":\"credit\",\"userId\":\"retry-{runId}\",\"currency\":\"EUR\",\"amountMinor\":\"100\"}",
+      "{\"version\":1,\"operationId\":\"reserve-early-{runId}\",\"type\":\"reserve\",\"userId\":\"retry-{runId}\",\"currency\":\"EUR\",\"amountMinor\":\"30\",\"holdId\":\"early-{runId}\"}"
+    ]
+  },
+  "exhausted": {
+    "expected": "Three retries then hold_not_found.",
+    "messages": [
+      "{\"version\":1,\"operationId\":\"absent-{runId}\",\"type\":\"cancel\",\"holdId\":\"absent-{runId}\"}"
+    ]
+  },
+  "validation": {
+    "expected": "Invalid messages go to failed without retry.",
+    "messages": [
+      "{\"operationId\":\"broken-{runId}\",",
+      "{\"version\":1,\"operationId\":\"bad-1-{runId}\",\"type\":\"credit\",\"userId\":\"alice-{runId}\",\"amountMinor\":\"10050\"}",
+      "{\"version\":1,\"operationId\":\"bad-2-{runId}\",\"type\":\"credit\",\"userId\":\"alice-{runId}\",\"currency\":\"EUR\",\"amountMinor\":10050}",
+      "{\"version\":1,\"operationId\":\"bad-3-{runId}\",\"type\":\"unknown\",\"userId\":\"alice-{runId}\",\"currency\":\"EUR\",\"amountMinor\":\"10050\"}",
+      "{\"version\":1,\"extra\":1,\"operationId\":\"bad-4-{runId}\",\"type\":\"credit\",\"userId\":\"alice-{runId}\",\"currency\":\"EUR\",\"amountMinor\":\"10050\"}",
+      "{\"version\":1,\"version\":1,\"operationId\":\"bad-5-{runId}\",\"type\":\"credit\",\"userId\":\"alice-{runId}\",\"currency\":\"EUR\",\"amountMinor\":\"10050\"}",
+      "{\"version\":1,\"operationId\":\"bad-6-{runId}\",\"type\":\"credit\",\"userId\":\"alice-{runId}\",\"currency\":\"EUR\",\"amountMinor\":\"0\"}"
+    ]
+  },
+  "reserve": {
+    "expected": "Reserve 30 of 100. Available balance is 70.",
+    "messages": [
+      "{\"version\":1,\"operationId\":\"fund-standalone-{runId}\",\"type\":\"credit\",\"userId\":\"standalone-{runId}\",\"currency\":\"EUR\",\"amountMinor\":\"100\"}",
+      "{\"version\":1,\"operationId\":\"reserve-standalone-{runId}\",\"type\":\"reserve\",\"userId\":\"standalone-{runId}\",\"currency\":\"EUR\",\"amountMinor\":\"30\",\"holdId\":\"standalone-{runId}\"}"
+    ]
+  },
+  "boundary": {
+    "expected": "512-byte ID and 16384-byte message accepted. 513-byte ID and 16385-byte message go to failed.",
+    "messages": [
+      "{\"version\":1,\"operationId\":\"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx{runId}\",\"type\":\"credit\",\"userId\":\"boundary-{runId}\",\"currency\":\"EUR\",\"amountMinor\":\"10050\"}",
+      "{\"version\":1,\"operationId\":\"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx{runId}\",\"type\":\"credit\",\"userId\":\"boundary-{runId}\",\"currency\":\"EUR\",\"amountMinor\":\"10050\"}",
+      "{\"version\":1,\"operationId\":\"size-16384-{runId}\",\"type\":\"credit\",\"userId\":\"size-{runId}\",\"currency\":\"EUR\",\"amountMinor\":\"10050\"}{padTo:16384}",
+      "{\"version\":1,\"operationId\":\"size-16385-{runId}\",\"type\":\"credit\",\"userId\":\"size-{runId}\",\"currency\":\"EUR\",\"amountMinor\":\"10050\"}{padTo:16385}"
+    ]
+  }
+}

@@ -1,0 +1,7 @@
+x-demo: &demo
+  env_file: !override [.env.demo]
+
+services:
+  php: *demo
+  worker: *demo
+  publisher: *demo
