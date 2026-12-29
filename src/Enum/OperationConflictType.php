@@ -8,5 +8,6 @@ enum OperationConflictType
 {
     case DuplicateOperation;
     case ConcurrentAccountCreation;
+    case ConcurrentHoldCreation;
     case Unknown;
 }

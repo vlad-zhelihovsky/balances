@@ -46,6 +46,12 @@ final readonly class OperationState
         return $this->amount ?? throw new BusinessException(ErrorKey::InvalidAmount);
     }
 
+    /** @throws BusinessException */
+    public function holdId(): Identifier
+    {
+        return $this->holdId ?? throw new BusinessException(ErrorKey::InvalidIdentifier);
+    }
+
     public function hasSameParametersAs(self $operation): bool
     {
         return $this->operationId->value === $operation->operationId->value
@@ -92,11 +98,12 @@ final readonly class OperationState
     /** @throws BusinessException */
     private function assertValidFields(): void
     {
-        $needsAmount = true;
+        $needsAmount = $this->type->requiresAmount();
         $needsRecipient = $this->type === OperationType::Transfer;
+        $needsHold = $this->type->requiresHold();
         if ($this->hasWrongPresence($this->userId, $needsAmount)
             || $this->hasWrongPresence($this->recipientId, $needsRecipient)
-            || $this->holdId !== null
+            || $this->hasWrongPresence($this->holdId, $needsHold)
         ) {
             throw new BusinessException(ErrorKey::InvalidIdentifier);
         }

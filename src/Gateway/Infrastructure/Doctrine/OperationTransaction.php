@@ -60,7 +60,8 @@ final readonly class OperationTransaction implements OperationTransactionInterfa
                     return;
                 }
 
-                $creationRace = $conflict === OperationConflictType::ConcurrentAccountCreation;
+                $creationRace = $conflict === OperationConflictType::ConcurrentAccountCreation
+                    || $conflict === OperationConflictType::ConcurrentHoldCreation;
                 if (!$creationRace || $attempt === self::MAX_ATTEMPTS) {
                     throw $exception;
                 }

@@ -7,11 +7,13 @@ namespace App\Gateway\Infrastructure\Messenger\Transport;
 use App\Dto\Message\MalformedMessageDto;
 use App\Exception\Infrastructure\InfrastructureException;
 use App\Gateway\Infrastructure\Codec\BalanceMessageCodec;
+use App\Gateway\Infrastructure\Messenger\Retry\CommandRetryStrategy;
 use App\Gateway\Infrastructure\Messenger\Stamp\DeliveryStamp;
 use App\Gateway\Infrastructure\RabbitMq\RabbitMqMessagePublisher;
 use PhpAmqpLib\Message\AMQPMessage;
 use PhpAmqpLib\Wire\AMQPTable;
 use Symfony\Component\Messenger\Envelope;
+use Symfony\Component\Messenger\Stamp\HandlerArgumentsStamp;
 use Symfony\Component\Messenger\Stamp\RedeliveryStamp;
 use Symfony\Component\Messenger\Stamp\TransportMessageIdStamp;
 use function is_int;
@@ -22,6 +24,7 @@ final readonly class CommandEnvelopeFactory
 
     public function __construct(
         private BalanceMessageCodec $balanceMessageCodec,
+        private CommandRetryStrategy $retryStrategy,
     ) {
     }
 
@@ -35,7 +38,9 @@ final readonly class CommandEnvelopeFactory
         }
 
         $stamps[] = new TransportMessageIdStamp($command->operationId);
-        return new Envelope($command, $stamps);
+        $envelope = new Envelope($command, $stamps);
+
+        return $envelope->with(new HandlerArgumentsStamp([$this->retryStrategy->isRetryable($envelope)]));
     }
 
     /** @return list<DeliveryStamp|RedeliveryStamp> */

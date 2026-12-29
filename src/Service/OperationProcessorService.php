@@ -30,12 +30,12 @@ final readonly class OperationProcessorService
     }
 
     /** @throws Throwable */
-    public function process(BalanceOperationDto $command): void
+    public function process(BalanceOperationDto $command, bool $canRetry): void
     {
         $initial = $this->operationFactory->createFromCommand($command);
         $this->operationTransaction->execute(
-            processNewOperation: function () use ($command, $initial): void {
-                $this->processNewOperation($command, $initial);
+            processNewOperation: function () use ($command, $canRetry, $initial): void {
+                $this->processNewOperation($command, $canRetry, $initial);
             },
             onDuplicate: function (Throwable $exception) use ($initial): void {
                 $this->assertDuplicateMatchesCommand($initial, $exception);
@@ -53,7 +53,7 @@ final readonly class OperationProcessorService
     }
 
     /** @throws Throwable */
-    private function processNewOperation(BalanceOperationDto $command, OperationState $initial): void
+    private function processNewOperation(BalanceOperationDto $command, bool $canRetry, OperationState $initial): void
     {
         $operation = $this->operationMapper->toEntity($initial);
         $this->operationRepository->register($operation);
@@ -62,6 +62,10 @@ final readonly class OperationProcessorService
             $this->balanceOperationService->updateAccountBalances($operation, $initial);
             $result = $initial->succeeded();
         } catch (BusinessException $exception) {
+            if ($canRetry && $exception->error === ErrorKey::HoldNotFound) {
+                throw $exception;
+            }
+
             $result = $initial->rejected($exception->error);
         }
 

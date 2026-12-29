@@ -20,10 +20,10 @@ final readonly class BalanceOperationHandler
     }
 
     /** @throws Throwable */
-    public function __invoke(BalanceOperationDto $command): void
+    public function __invoke(BalanceOperationDto $command, bool $canRetry = false): void
     {
         try {
-            $this->operationProcessorService->process($command);
+            $this->operationProcessorService->process($command, $canRetry);
         } catch (InfrastructureException $exception) {
             if (ErrorKey::OperationConflict === $exception->error) {
                 throw new UnrecoverableMessageHandlingException($exception->error->value, previous: $exception);

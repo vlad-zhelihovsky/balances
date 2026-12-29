@@ -5,10 +5,11 @@ declare(strict_types=1);
 namespace App\Entity;
 
 use App\Enum\HoldStatus;
+use App\Repository\Infrastructure\HoldRepository;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
 
-#[ORM\Entity]
+#[ORM\Entity(repositoryClass: HoldRepository::class)]
 #[ORM\Table(schema: 'business')]
 #[ORM\Index(name: 'idx_hold_account', columns: ['account_id'])]
 #[ORM\Index(name: 'idx_hold_creation', columns: ['creation_id'])]

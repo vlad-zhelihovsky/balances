@@ -182,7 +182,7 @@ abstract class WorkerTestCase extends KernelTestCase
     {
         $recipient = $user === self::ALICE ? self::BOB : self::ALICE;
 
-        return new BalanceOperationDto($id, $type, $user, $type === OperationType::Transfer ? $recipient : null, self::EUR, $amount);
+        return new BalanceOperationDto($id, $type, $user, $type === OperationType::Transfer ? $recipient : null, self::EUR, $amount, $type === OperationType::Reserve ? self::HOLD : null);
     }
 
     /** @throws AMQPExceptionInterface|InfrastructureException */

@@ -40,6 +40,29 @@ final readonly class AccountBalance
     }
 
     /** @throws BusinessException */
+    public function reserve(Money $amount): self
+    {
+        $this->assertAvailable($amount);
+
+        return new self($this->totalBalance, $this->reservedBalance->add($amount));
+    }
+
+    /** @throws BusinessException */
+    public function debitReservedFunds(Money $amount): self
+    {
+        return new self(
+            $this->totalBalance->subtract($amount),
+            $this->reservedBalance->subtract($amount),
+        );
+    }
+
+    /** @throws BusinessException */
+    public function releaseReservedFunds(Money $amount): self
+    {
+        return new self($this->totalBalance, $this->reservedBalance->subtract($amount));
+    }
+
+    /** @throws BusinessException */
     private function assertAvailable(Money $amount): void
     {
         if ($amount->isGreaterThan($this->availableBalance())) {

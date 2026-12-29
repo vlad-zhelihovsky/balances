@@ -37,4 +37,22 @@ final readonly class AccountService
         $this->accountMapper->toEntity($sourceBalance, $source);
         $this->accountMapper->toEntity($targetBalance, $target);
     }
+
+    /** @throws BusinessException */
+    public function reserve(Account $account, Money $amount): void
+    {
+        $this->accountMapper->toEntity($this->accountMapper->toValueObject($account)->reserve($amount), $account);
+    }
+
+    /** @throws BusinessException */
+    public function debitReservedFunds(Account $account, Money $amount): void
+    {
+        $this->accountMapper->toEntity($this->accountMapper->toValueObject($account)->debitReservedFunds($amount), $account);
+    }
+
+    /** @throws BusinessException */
+    public function releaseReservedFunds(Account $account, Money $amount): void
+    {
+        $this->accountMapper->toEntity($this->accountMapper->toValueObject($account)->releaseReservedFunds($amount), $account);
+    }
 }

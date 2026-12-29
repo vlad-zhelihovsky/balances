@@ -16,28 +16,37 @@ use Symfony\Component\Validator\GroupSequenceProviderInterface;
 final readonly class BalanceOperationDto implements GroupSequenceProviderInterface
 {
     public const string AMOUNT = 'amountMinor';
+    private const string MONEY = 'money';
+    private const string COMPLETION = 'completion';
     private const string TRANSFER = 'transfer';
     private const string NO_RECIPIENT = 'noRecipient';
+    private const string HOLD = 'hold';
+    private const string NO_HOLD = 'noHold';
 
     public function __construct(
         #[ValidIdentifier]
         public string $operationId,
         public OperationType $type,
-        #[Assert\NotNull]
+        #[Assert\NotNull(groups: [self::MONEY])]
+        #[Assert\IsNull(groups: [self::COMPLETION])]
         #[ValidIdentifier]
         public ?string $userId = null,
         #[Assert\NotNull(groups: [self::TRANSFER])]
         #[Assert\IsNull(groups: [self::NO_RECIPIENT])]
         #[ValidIdentifier]
         public ?string $recipientId = null,
-        #[Assert\NotBlank]
+        #[Assert\NotBlank(groups: [self::MONEY])]
+        #[Assert\IsNull(groups: [self::COMPLETION])]
         #[Assert\Regex(CurrencyCode::PATTERN)]
         public ?string $currency = null,
         #[SerializedName(self::AMOUNT)]
-        #[Assert\NotNull]
+        #[Assert\NotNull(groups: [self::MONEY])]
+        #[Assert\IsNull(groups: [self::COMPLETION])]
         #[Assert\Positive]
         public ?int $amountInMinorUnits = null,
-        #[Assert\IsNull]
+        #[Assert\NotNull(groups: [self::HOLD])]
+        #[Assert\IsNull(groups: [self::NO_HOLD])]
+        #[ValidIdentifier]
         public ?string $holdId = null,
     ) {
     }
@@ -47,7 +56,9 @@ final readonly class BalanceOperationDto implements GroupSequenceProviderInterfa
     public function getGroupSequence(): array
     {
         return [
+            $this->type->requiresAmount() ? self::MONEY : self::COMPLETION,
             $this->type === OperationType::Transfer ? self::TRANSFER : self::NO_RECIPIENT,
+            $this->type->requiresHold() ? self::HOLD : self::NO_HOLD,
             'BalanceOperationDto',
         ];
     }

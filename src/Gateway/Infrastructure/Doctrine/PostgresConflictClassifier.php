@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Gateway\Infrastructure\Doctrine;
 
 use App\Entity\Account;
+use App\Entity\Hold;
 use App\Entity\Operation;
 use App\Enum\OperationConflictType;
 use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
@@ -24,6 +25,7 @@ final readonly class PostgresConflictClassifier
         return match (true) {
             str_contains($diagnostic, sprintf(self::QUOTED_CONSTRAINT, Operation::UNIQUE_ID)) => OperationConflictType::DuplicateOperation,
             str_contains($diagnostic, sprintf(self::QUOTED_CONSTRAINT, Account::UNIQUE_OWNER)) => OperationConflictType::ConcurrentAccountCreation,
+            str_contains($diagnostic, sprintf(self::QUOTED_CONSTRAINT, Hold::UNIQUE_ID)) => OperationConflictType::ConcurrentHoldCreation,
             default => OperationConflictType::Unknown,
         };
     }

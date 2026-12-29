@@ -12,7 +12,7 @@ PHP 8.4, Symfony 7.4, Doctrine ORM, PostgreSQL 17 и RabbitMQ 4. Для лока
 
 Отправьте команду через RabbitMQ Management на `localhost:15672` в очередь `balance.commands` виртуального хоста `/`. Учётные данные указаны в `.env`. Сумма задаётся строкой в минимальных единицах валюты. Повтор с тем же `operationId` и параметрами не меняет баланс повторно.
 
-`credit` зачисляет средства. `debit` списывает средства. Для `transfer` укажите также `recipientId`.
+`credit` зачисляет средства. `debit` списывает средства. Для `transfer` укажите также `recipientId`. `reserve` требует `holdId`. Для `confirm` и `cancel` передайте `version`, новый `operationId`, `type` и исходный `holdId`.
 
 Состояние можно проверить через `make balances`, `make operations` и `make events`.
 

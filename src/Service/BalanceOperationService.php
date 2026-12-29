@@ -5,14 +5,19 @@ declare(strict_types=1);
 namespace App\Service;
 
 use App\Entity\Account;
+use App\Entity\Hold;
 use App\Entity\Operation;
+use App\Enum\HoldStatus;
 use App\Enum\OperationType;
 use App\Exception\Domain\BusinessException;
 use App\Exception\ErrorKey;
+use App\Mapper\HoldMapper;
 use App\Mapper\PostingMapper;
 use App\Repository\Contract\AccountRepositoryInterface;
+use App\Repository\Contract\HoldRepositoryInterface;
 use App\Repository\Contract\PostingRepositoryInterface;
 use App\ValueObject\CurrencyCode;
+use App\ValueObject\HoldState;
 use App\ValueObject\Identifier;
 use App\ValueObject\OperationState;
 use App\ValueObject\PostingAmount;
@@ -22,8 +27,10 @@ final readonly class BalanceOperationService
 {
     public function __construct(
         private AccountRepositoryInterface $accountRepository,
+        private HoldRepositoryInterface $holdRepository,
         private PostingRepositoryInterface $postingRepository,
         private AccountService $accountService,
+        private HoldMapper $holdMapper,
         private PostingMapper $postingMapper,
     ) {
     }
@@ -37,6 +44,9 @@ final readonly class BalanceOperationService
             OperationType::Credit => $this->credit($operation, $state),
             OperationType::Debit => $this->debit($operation, $state),
             OperationType::Transfer => $this->transfer($operation, $state),
+            OperationType::Reserve => $this->reserve($operation, $state),
+            OperationType::Confirm => $this->confirmHold($operation, $state),
+            OperationType::Cancel => $this->cancelHold($operation, $state),
         };
     }
 
@@ -65,6 +75,21 @@ final readonly class BalanceOperationService
         $accountMovement = PostingAmount::debit($amount);
         $this->accountService->debit($account, $amount);
         $this->postingRepository->add($this->postingMapper->toEntity($accountMovement, $operation, $account));
+    }
+
+    /** @throws BusinessException */
+    private function reserve(Operation $operation, OperationState $state): void
+    {
+        $amount = $state->amount();
+        $account = $this->lockExistingAccount($state->owner(), $amount->currency);
+        $holdId = $state->holdId();
+        if ($this->holdRepository->exists($holdId)) {
+            throw new BusinessException(ErrorKey::HoldExists);
+        }
+
+        $hold = $this->holdMapper->toEntity(new HoldState($holdId, $amount), $account, $operation);
+        $this->accountService->reserve($account, $amount);
+        $this->holdRepository->add($hold);
     }
 
     /** @throws BusinessException */
@@ -109,5 +134,34 @@ final readonly class BalanceOperationService
         }
 
         return [$source, $target];
+    }
+
+    /** @throws BusinessException */
+    private function confirmHold(Operation $operation, OperationState $state): void
+    {
+        $hold = $this->lockHold($state);
+        $active = $this->holdMapper->toValueObject($hold);
+        $completed = $active->close(HoldStatus::Confirmed);
+        $movement = PostingAmount::debit($active->amount);
+        $this->accountService->debitReservedFunds($hold->account(), $active->amount);
+        $this->holdMapper->toEntity($completed, $hold->account(), $operation, $hold);
+        $this->postingRepository->add($this->postingMapper->toEntity($movement, $operation, $hold->account()));
+    }
+
+    /** @throws BusinessException */
+    private function cancelHold(Operation $operation, OperationState $state): void
+    {
+        $hold = $this->lockHold($state);
+        $active = $this->holdMapper->toValueObject($hold);
+        $completed = $active->close(HoldStatus::Cancelled);
+        $this->accountService->releaseReservedFunds($hold->account(), $active->amount);
+        $this->holdMapper->toEntity($completed, $hold->account(), $operation, $hold);
+    }
+
+    /** @throws BusinessException */
+    private function lockHold(OperationState $state): Hold
+    {
+        return $this->holdRepository->findWithAccountForUpdate($state->holdId())
+            ?? throw new BusinessException(ErrorKey::HoldNotFound);
     }
 }
