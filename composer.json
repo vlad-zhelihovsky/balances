@@ -56,6 +56,8 @@
         "test:unit": "phpunit --testsuite unit",
         "test:integration": "phpunit --testsuite integration",
         "test:coverage": "phpunit --testsuite unit --coverage-text --coverage-html var/coverage",
+        "analyse": "phpstan analyse --memory-limit=1G",
+        "style": "php-cs-fixer fix --dry-run --diff",
         "migration:create": "@php bin/console doctrine:migrations:generate"
     },
     "config": {"sort-packages": true, "allow-plugins": {"php-http/discovery": false}}

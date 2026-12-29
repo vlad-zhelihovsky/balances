@@ -1,0 +1,23 @@
+includes:
+    - vendor/phpat/phpat/extension.neon
+    - vendor/phpstan/phpstan-doctrine/extension.neon
+parameters:
+    level: 9
+    paths:
+        - src
+        - tests
+        - migrations
+    tmpDir: var/phpstan
+    exceptions:
+        checkedExceptionClasses:
+            - App\Exception\Domain\BusinessException
+            - App\Exception\Infrastructure\InfrastructureException
+            - Doctrine\DBAL\Exception
+        check:
+            missingCheckedExceptionInThrows: true
+            tooWideThrowType: true
+    reportUnmatchedIgnoredErrors: true
+services:
+    -
+        class: App\Tests\Architecture\Boundaries
+        tags: [phpat.test]

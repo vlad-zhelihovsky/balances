@@ -6,7 +6,7 @@ PHP 8.4, Symfony 7.4, Doctrine ORM, PostgreSQL 17 и RabbitMQ 4. Для лока
 
 Выполните `make up`, затем `make status`. Для остановки с сохранением данных используйте `make down`. Перед сменой версии выполните `make down`, затем запустите новую версию через `make up`.
 
-`make test` запускает проверки в отдельном контейнере с базой `balances_test` и vhost `/balances_test`. Настройки локальных сервисов находятся в `.env`, процесса PHP в `.env.dev` и `.env.test`.
+`make test` запускает проверки в отдельном контейнере с базой `balances_test` и vhost `/balances_test`. `make check` дополнительно проверяет Composer, PHPStan, стиль PSR-2, контейнер и схему БД. GitHub Actions запускает эту команду на push и pull request. Настройки локальных сервисов находятся в `.env`, процесса PHP в `.env.dev` и `.env.test`.
 
 ## Операции
 

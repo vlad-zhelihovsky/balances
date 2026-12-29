@@ -1,4 +1,4 @@
-.PHONY: up dev-up test-up down restart status logs logs-worker logs-publisher logs-errors balances operations events failed retry test
+.PHONY: up dev-up test-up down restart status logs logs-worker logs-publisher logs-errors balances operations events failed retry test check
 .DEFAULT_GOAL := up
 
 # macOS IDEs can start Make with only the system directories in PATH.
@@ -64,3 +64,8 @@ retry:
 
 test:
 	$(compose) run --rm --build test
+
+check: test
+	$(compose) run --rm --no-deps test sh -ec 'composer validate --no-check-publish && \
+		composer analyse && composer style && \
+		php bin/console lint:container && php bin/console doctrine:schema:validate'
