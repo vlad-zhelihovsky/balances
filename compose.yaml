@@ -1,0 +1,117 @@
+name: balances
+
+x-infrastructure: &infrastructure
+  postgres:
+    condition: service_healthy
+  rabbitmq:
+    condition: service_healthy
+
+x-php: &php
+  image: balances-php:dev
+  env_file: .env.dev
+  volumes:
+    - .:/var/www/html
+
+services:
+  php:
+    <<: *php
+    build:
+      context: .
+      target: dev
+    depends_on: *infrastructure
+    command:
+      - sh
+      - -ec
+      - |
+        composer install --no-interaction
+        php bin/console cache:clear
+        php bin/console doctrine:database:create --if-not-exists
+        php bin/console balances:setup
+
+  test:
+    profiles: [test]
+    image: balances-php:test
+    env_file: .env.test
+    logging:
+      driver: local
+      options:
+        mode: non-blocking
+        max-buffer-size: "4m"
+    build:
+      context: .
+      target: test
+    depends_on: *infrastructure
+
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    ports:
+      - "127.0.0.1:${POSTGRES_PORT}:5432"
+    volumes:
+      - balances-postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  rabbitmq:
+    image: rabbitmq:4-management-alpine
+    hostname: rabbitmq
+    environment:
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_DEFAULT_USER}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_DEFAULT_PASS}
+      BALANCE_AUDIT_MAX_LENGTH: ${BALANCE_AUDIT_MAX_LENGTH:?Set BALANCE_AUDIT_MAX_LENGTH}
+    ports:
+      - "127.0.0.1:${RABBITMQ_PORT}:5672"
+      - "127.0.0.1:${RABBITMQ_MANAGEMENT_PORT}:15672"
+    volumes:
+      - balances-rabbitmq:/var/lib/rabbitmq
+    configs:
+      - source: rabbitmq-config
+        target: /etc/rabbitmq/conf.d/20-balances.conf
+      - source: rabbitmq-definitions
+        target: /etc/rabbitmq/definitions.json
+    healthcheck:
+      test: ["CMD-SHELL", 'test "$$BALANCE_AUDIT_MAX_LENGTH" -gt 0 && rabbitmq-diagnostics -q check_port_connectivity']
+      interval: 10s
+      start_interval: 2s
+      start_period: 15s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  balances-postgres:
+  balances-rabbitmq:
+
+configs:
+  rabbitmq-config:
+    content: |
+      definitions.import_backend = local_filesystem
+      definitions.local.path = /etc/rabbitmq/definitions.json
+      # Create the user once on /, then grant access to all three vhosts in definitions.
+      default_users.${RABBITMQ_DEFAULT_USER}.vhost_pattern = ^/$
+      default_users.${RABBITMQ_DEFAULT_USER}.password = $$(RABBITMQ_DEFAULT_PASS)
+      default_users.${RABBITMQ_DEFAULT_USER}.tags = administrator
+
+  rabbitmq-definitions:
+    content: |
+      {
+        "vhosts": [{"name": "/"}, {"name": "/balances_demo"}, {"name": "/balances_test"}],
+        "permissions": [
+          {"user": "${RABBITMQ_DEFAULT_USER}", "vhost": "/", "configure": ".*", "read": ".*", "write": ".*"},
+          {"user": "${RABBITMQ_DEFAULT_USER}", "vhost": "/balances_demo", "configure": ".*", "read": ".*", "write": ".*"},
+          {"user": "${RABBITMQ_DEFAULT_USER}", "vhost": "/balances_test", "configure": ".*", "read": ".*", "write": ".*"}
+        ],
+        "policies": [
+          {"vhost": "/", "name": "balance-audit-limit", "pattern": "^balance[.]audit$",
+           "apply-to": "queues", "priority": 0, "definition": {"max-length": ${BALANCE_AUDIT_MAX_LENGTH}, "overflow": "reject-publish"}},
+          {"vhost": "/balances_demo", "name": "balance-audit-limit", "pattern": "^balance[.]audit$",
+           "apply-to": "queues", "priority": 0, "definition": {"max-length": ${BALANCE_AUDIT_MAX_LENGTH}, "overflow": "reject-publish"}},
+          {"vhost": "/balances_test", "name": "balance-audit-limit", "pattern": "^balance[.]audit$",
+           "apply-to": "queues", "priority": 0, "definition": {"max-length": ${BALANCE_AUDIT_MAX_LENGTH}, "overflow": "reject-publish"}}
+        ]
+      }

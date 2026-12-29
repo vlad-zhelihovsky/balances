@@ -1,0 +1,21 @@
+services:
+    _defaults:
+        autowire: true
+        autoconfigure: true
+
+    App\:
+        resource: '../src/'
+        exclude: '../src/{Dto,Entity,Enum,Exception,Kernel.php,ValueObject}'
+
+    App\Gateway\Infrastructure\RabbitMq\RabbitMqConnection:
+        shared: false
+        arguments:
+            $url: '%env(AMQP_URL)%'
+
+when@dev: &local
+    services:
+        Monolog\Processor\HostnameProcessor:
+            tags:
+                - { name: monolog.processor, handler: file }
+
+when@demo: *local

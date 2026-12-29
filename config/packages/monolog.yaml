@@ -1,0 +1,25 @@
+monolog:
+    handlers:
+        safe:
+            type: whatfailuregroup
+            members: [stderr]
+            channels: ["!php"]
+        stderr:
+            type: stream
+            path: php://stderr
+            level: info
+            formatter: monolog.formatter.json
+
+when@dev: &local
+    monolog:
+        handlers:
+            safe:
+                members: [stderr, file]
+            file:
+                type: rotating_file
+                path: '%kernel.logs_dir%/%kernel.environment%.log'
+                max_files: 14
+                level: info
+                formatter: monolog.formatter.json
+
+when@demo: *local

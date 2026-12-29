@@ -1,0 +1,12 @@
+/vendor/
+/.idea/
+/var/
+.env.local
+.env.*.local
+.phpunit.cache/
+.php-cs-fixer.cache
+/config/reference.php
+/PLAN.md
+/PLAN.local.md
+/Agent.md
+/Agents.md

@@ -1,0 +1,24 @@
+insufficient_funds: Available funds are insufficient.
+balance_overflow: The balance would exceed its maximum value.
+self_transfer: The recipient must be a different user.
+hold_exists: The hold identifier is already in use.
+hold_not_found: The requested hold does not exist.
+hold_closed: The hold has already been completed.
+invalid_currency: Expected three uppercase currency letters.
+invalid_amount: The amount is outside the allowed range.
+invalid_identifier: The identifier is invalid.
+currency_mismatch: The currencies must match.
+invalid_state: The requested state transition is invalid.
+operation_conflict: The operation identifier was used with different data.
+operation_not_found: The registered operation could not be found.
+publish_failed: The broker did not confirm delivery to a queue.
+invalid_message: The message does not match the command format.
+message_encoding_failed: The message could not be encoded as JSON.
+retry_failed: Replay failed. The original message is retained.
+failed_not_found: The failed message was not found.
+failed_consumer_forbidden: Use balances:retry to requeue failed commands through RabbitMQ.
+broker_unavailable: Could not reach the message broker.
+incompatible_message: Stored message cannot be read. Restore a compatible version before retrying.
+
+outbox_failed: 'Failed to store the balance event.'
+internal_error: 'An unexpected internal error occurred.'

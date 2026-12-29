@@ -1,0 +1,26 @@
+#!/usr/bin/env php
+<?php
+
+declare(strict_types=1);
+
+use App\Kernel;
+use Symfony\Bundle\FrameworkBundle\Console\Application;
+use Symfony\Component\Console\Input\ArgvInput;
+
+const PROJECT = __DIR__ . '/..';
+const ENVIRONMENT = 'APP_ENV';
+const DEBUG = 'APP_DEBUG';
+const ENV_OPTIONS = ['--env', '-e'];
+const NO_DEBUG = '--no-debug';
+const AUTOLOAD = PROJECT . '/vendor/autoload.php';
+
+require AUTOLOAD;
+
+$input = new ArgvInput();
+$environment = $input->getParameterOption(ENV_OPTIONS, null, true);
+if (is_string($environment)) {
+    $_SERVER[ENVIRONMENT] = $_ENV[ENVIRONMENT] = $environment;
+}
+$debug = filter_var($_SERVER[DEBUG] ?? false, FILTER_VALIDATE_BOOL) && !$input->hasParameterOption(NO_DEBUG, true);
+$application = new Application(new Kernel($_SERVER[ENVIRONMENT] ?? 'prod', $debug));
+$application->run($input);
