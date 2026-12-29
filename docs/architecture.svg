@@ -1,0 +1,138 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink"
+     width="1120" height="1030" viewBox="0 0 1120 1030" role="img" aria-labelledby="title description"
+     font-family="Arial, 'Liberation Sans', sans-serif">
+  <title id="title">Transactional Outbox в сервисе балансов</title>
+  <desc id="description">Бирюзовая рамка объединяет запись операции и события в Т1, получение события в Т2,
+    отправку издателем и обработку результата отправки. Внутри рамки одна таблица messaging.outbox.
+    Каждая фиолетовая рамка обозначает отдельную транзакцию PostgreSQL. RabbitMQ находится снаружи. После ошибки издатель повторяет отправку с тем же eventId.</desc>
+  <style>
+    text { cursor: text; -webkit-user-select: text; user-select: text }
+    text::selection { background-color: #ffe08a; fill: #101b2c; color: #101b2c }
+    text { font-size: 19px; fill: #e0eafa }
+    .title { font-size: 23px; font-weight: bold; fill: white }
+    .code { font-family: Menlo, Consolas, 'Liberation Mono', monospace; fill: #c9e6ff }
+    .center { text-anchor: middle }
+    .tx { fill: #1c1c39; stroke: #b59aff; stroke-width: 2 }
+    .queue { fill: #392215; stroke: #ff923e; stroke-width: 2 }
+    .queue-name { fill: #ffc088; font-weight: bold }
+    .create { fill: #66edbf }
+    .update { fill: #8bcaff }
+    .remove { fill: #ffa9af }
+    .line { fill: none; stroke: #bed4ec; stroke-width: 2.5; stroke-linejoin: round; stroke-linecap: round }
+    .commit { font-weight: bold; fill: #211538 }
+  </style>
+  <defs>
+    <path id="rabbitmq-mark" fill="#ff781b" fill-rule="evenodd"
+          d="M2 0H7Q9 0 9 2V18H18V2Q18 0 20 0H25Q27 0 27 2V18H42Q45 18 45 21V42Q45 45 42 45H3Q0 45 0 42V2Q0 0 2 0Z
+             M27 27H36V36H27Z"/>
+    <path id="down" class="line" d="M0 0v19m-7-7 7 7 7-7"/>
+  </defs>
+  <rect width="1120" height="1030" rx="18" fill="#0b1425"/>
+
+  <g id="input" class="center">
+    <rect class="queue" x="805" y="20" width="295" height="82" rx="12"/>
+    <use xlink:href="#rabbitmq-mark" x="822" y="38"/>
+    <text class="title" x="982" y="53" style="font-size:20px">Очередь RabbitMQ</text>
+    <text class="code queue-name" x="978" y="82">balance.commands</text>
+    <path class="line" d="M800 61H767m8-7-8 7 8 7"/>
+    <rect x="20" y="20" width="742" height="82" rx="12" fill="#142d4b" stroke="#549de3"/>
+    <text class="title" x="391" y="53">Один из трёх воркеров получает команду</text>
+    <text x="391" y="81">Проверяет данные и начинает обработку операции</text>
+    <use xlink:href="#down" x="391" y="106"/>
+  </g>
+
+  <g id="transactional-outbox">
+    <rect x="20" y="131" width="742" height="879" rx="17" fill="#0a222d" stroke="#52f4cb" stroke-width="3"/>
+    <path d="M37 131H745Q762 131 762 148V185H20V148Q20 131 37 131" fill="#52f4cb"/>
+    <text x="41" y="166" style="font-size:27px;font-weight:bold;fill:#052f2f">Transactional Outbox</text>
+    <text x="739" y="165" text-anchor="end" style="font-weight:bold;fill:#052f2f">Одна таблица messaging.outbox</text>
+    <g id="transaction-1">
+      <rect class="tx" x="39" y="201" width="704" height="308" rx="12"/>
+      <text class="title" x="58" y="236">Т1 · Воркер сохраняет результат</text>
+    <g transform="translate(573 214)" stroke="#cebaff" fill="none" stroke-width="2">
+      <ellipse cx="17" cy="5" rx="16" ry="5"/>
+      <path d="M1 5v18a16 5 0 0 0 32 0V5M1 14a16 5 0 0 0 32 0"/>
+    </g>
+    <text x="615" y="236" style="font-size:20px;font-weight:bold;fill:#cebaff">PostgreSQL</text>
+
+      <path d="M58 251H724M58 296H724M58 412H724" stroke="#494568"/>
+      <text class="code" x="58" y="281">business.operation</text>
+      <text x="295" y="281"><tspan class="create">Создаёт</tspan> операцию и сохраняет результат</text>
+      <text class="code" x="58" y="325">business.account</text>
+      <text x="295" y="325"><tspan class="create">Создаёт</tspan> счёт или <tspan class="update">обновляет</tspan> баланс</text>
+      <text class="code" x="58" y="362">business.posting</text>
+      <text x="295" y="362"><tspan class="create">Создаёт</tspan> проводки по счетам</text>
+      <text class="code" x="58" y="399">business.hold</text>
+      <text x="295" y="399"><tspan class="create">Создаёт</tspan> резерв или <tspan class="update">обновляет</tspan> его статус</text>
+      <text class="code" x="58" y="441" style="font-weight:bold;fill:#66edbf">messaging.outbox</text>
+      <text x="295" y="441"><tspan class="create">Создаёт</tspan> событие о результате операции</text>
+      <rect x="56" y="459" width="670" height="36" rx="6" fill="#d2bdff"/>
+      <text class="commit center" x="391" y="484">COMMIT Т1 · Все изменения фиксируются вместе</text>
+    </g>
+    <use xlink:href="#down" x="391" y="514"/>
+    <g id="transaction-2">
+      <rect class="tx" x="39" y="539" width="704" height="145" rx="12"/>
+      <text class="title" x="58" y="574">Т2 · Один из трёх издателей берёт событие</text>
+      <text x="58" y="610">Блокирует строку в <tspan class="code">messaging.outbox</tspan> и обновляет <tspan class="code update">delivered_at</tspan></text>
+      <rect x="56" y="632" width="670" height="36" rx="6" fill="#d2bdff"/>
+      <text class="commit center" x="391" y="657">COMMIT Т2 · Блокировка снята, событие остаётся в Outbox</text>
+    </g>
+    <use xlink:href="#down" x="391" y="689"/>
+    <g id="publication" class="center">
+      <rect x="39" y="714" width="704" height="77" rx="12" fill="#142d4b" stroke="#549de3"/>
+      <text class="title" x="391" y="746">Издатель отправляет событие в RabbitMQ</text>
+      <text x="391" y="775">Ждёт подтверждения вне транзакции PostgreSQL</text>
+      <path class="line" d="M391 791v15H206v18m-7-7 7 7 7-7 M391 806H564v18m-7-7 7 7 7-7"/>
+      <rect x="39" y="830" width="334" height="162" rx="11" fill="#123d33"/>
+      <text class="title" x="206" y="860" style="fill:#66edbf">Успешная публикация</text>
+      <rect class="tx" x="49" y="874" width="314" height="106" rx="9"/>
+      <text class="remove" x="206" y="906">Т3 · Удаляет отправленное</text>
+      <text x="206" y="936">событие из таблицы</text>
+      <text class="code" x="206" y="963">messaging.outbox</text>
+      <rect x="385" y="830" width="358" height="162" rx="11" fill="#42242c"/>
+      <text class="title" x="564" y="860" style="fill:#ffadb4">Ошибка публикации</text>
+      <rect class="tx" x="395" y="874" width="338" height="58" rx="9"/>
+      <text x="564" y="898"><tspan class="create">Т3 · Создаёт</tspan> повтор в Outbox</text>
+      <text x="564" y="921">с тем же <tspan class="code">eventId</tspan></text>
+      <rect class="tx" x="395" y="940" width="338" height="40" rx="9"/>
+      <text x="564" y="966"><tspan class="remove">Т4 · Удаляет</tspan> старую запись</text>
+    </g>
+  </g>
+
+  <g id="command-ack" class="center">
+    <path class="line" style="stroke:#ffda59" d="M728 477H799m-8-7 8 7-8 7 M952 389V355H783V135H952V109m-7 8 7-8 7 8"/>
+    <rect x="805" y="179" width="295" height="141" rx="12" fill="#192645" stroke="#9281cf"/>
+    <text class="title" x="952" y="209" style="font-size:20px">При бизнес-отказе</text>
+    <text x="952" y="237">Т1 сохраняет только</text>
+    <text x="952" y="261">операцию с причиной</text>
+    <text x="952" y="285">отказа и событие</text>
+    <text x="952" y="309">в Outbox.</text>
+    <rect x="805" y="389" width="295" height="120" rx="12" fill="#ffda59"/>
+    <text class="title" x="952" y="421" style="fill:#302205">ACK команды</text>
+    <text x="952" y="450" style="fill:#302205">Воркер подтверждает</text>
+    <text x="952" y="475" style="fill:#302205">обработку сообщения из</text>
+    <text class="code" x="952" y="498" style="fill:#302205">balance.commands</text>
+    <text x="952" y="579">После COMMIT Т1</text>
+    <text x="952" y="606">издатель может читать</text>
+    <text x="952" y="633">Outbox, не дожидаясь ACK.</text>
+  </g>
+  <g id="results" class="center">
+    <path class="line" style="stroke:#ff923e" d="M747 735H800m-8-7 8 7-8 7 M800 772H747m8-7-8 7 8 7"/>
+    <rect class="queue" x="805" y="696" width="295" height="116" rx="12"/>
+    <use xlink:href="#rabbitmq-mark" x="821" y="712"/>
+    <text class="title" x="982" y="731" style="font-size:20px">Обменник RabbitMQ</text>
+    <text class="code queue-name" x="978" y="759">balance.events</text>
+    <text x="952" y="791">Копия в каждую очередь</text>
+    <path class="line" style="stroke:#ff923e" d="M821 813V867H846m-7-6 7 6-7 6"/>
+    <rect class="queue" x="852" y="831" width="248" height="72" rx="10"/>
+    <text class="code queue-name" x="976" y="860">balance.audit</text>
+    <text x="976" y="886">Просмотр событий</text>
+    <g id="demo-only">
+      <path d="M821 869V956H867" fill="none" stroke="#8fa9c8" stroke-width="2" stroke-dasharray="5 5"/>
+      <path d="M862 951l6 5-6 5" fill="none" stroke="#8fa9c8" stroke-width="2"/>
+      <rect x="875" y="927" width="202" height="58" rx="9" fill="#121f32" stroke="#8fa9c8" stroke-width="1.5" stroke-dasharray="5 5"/>
+      <text x="976" y="950" style="font-size:17px;font-weight:bold;fill:#b8d5f7">Только для демо</text>
+      <text x="976" y="973" style="font-size:17px;fill:#c4d2e4">Временная очередь</text>
+    </g>
+  </g>
+</svg>
