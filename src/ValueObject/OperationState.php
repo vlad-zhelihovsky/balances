@@ -92,15 +92,16 @@ final readonly class OperationState
     /** @throws BusinessException */
     private function assertValidFields(): void
     {
+        $needsAmount = true;
         $needsRecipient = $this->type === OperationType::Transfer;
-        if ($this->hasWrongPresence($this->userId, true)
+        if ($this->hasWrongPresence($this->userId, $needsAmount)
             || $this->hasWrongPresence($this->recipientId, $needsRecipient)
             || $this->holdId !== null
         ) {
             throw new BusinessException(ErrorKey::InvalidIdentifier);
         }
 
-        if ($this->amount?->amountInMinorUnits === 0 || $this->hasWrongPresence($this->amount, true)) {
+        if ($this->amount?->amountInMinorUnits === 0 || $this->hasWrongPresence($this->amount, $needsAmount)) {
             throw new BusinessException(ErrorKey::InvalidAmount);
         }
     }

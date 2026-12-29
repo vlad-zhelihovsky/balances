@@ -3,14 +3,18 @@ framework:
         transports:
             commands:
                 dsn: 'balances://commands'
-                retry_strategy: { max_retries: 0 }
+                failure_transport: failed
+                retry_strategy: { service: App\Gateway\Infrastructure\Messenger\Retry\CommandRetryStrategy }
             outbox:
                 dsn: 'doctrine://default'
                 serializer: messenger.transport.symfony_serializer
                 options: { table_name: messaging.outbox, queue_name: outbox, auto_setup: false, use_notify: false, redeliver_timeout: 60 }
+                retry_strategy: { max_retries: !php/const PHP_INT_MAX, delay: 1000, multiplier: 2, max_delay: 60000, jitter: 0 }
             failed:
                 dsn: 'doctrine://default'
                 serializer: messenger.transport.symfony_serializer
                 options: { table_name: messaging.failed, queue_name: failed, auto_setup: false, use_notify: false }
+                retry_strategy: { max_retries: 0 }
         routing:
             App\Dto\Message\BalanceOperationDto: commands
+            App\Dto\Message\BalanceEventDto: outbox

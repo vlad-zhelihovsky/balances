@@ -50,6 +50,12 @@ services:
     deploy:
       replicas: ${WORKER_REPLICAS:-3}
 
+  publisher:
+    <<: *consumer
+    command: ["php", "bin/console", "messenger:consume", "outbox", "--sleep=0.05", "--time-limit=3600", "--memory-limit=256M", "-v"]
+    deploy:
+      replicas: ${PUBLISHER_REPLICAS:-3}
+
   test:
     profiles: [test]
     image: balances-php:test

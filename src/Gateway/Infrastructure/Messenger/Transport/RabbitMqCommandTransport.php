@@ -17,6 +17,8 @@ use PhpAmqpLib\Exception\AMQPExceptionInterface;
 use PhpAmqpLib\Message\AMQPMessage;
 use Symfony\Component\Messenger\Envelope;
 use Symfony\Component\Messenger\Exception\TransportException;
+use Symfony\Component\Messenger\Stamp\DelayStamp;
+use Symfony\Component\Messenger\Stamp\RedeliveryStamp;
 use Symfony\Component\Messenger\Transport\Receiver\MessageCountAwareInterface;
 use Symfony\Component\Messenger\Transport\TransportInterface;
 use Throwable;
@@ -63,13 +65,21 @@ final readonly class RabbitMqCommandTransport implements TransportInterface, Mes
             $this->publisher->publishAndWaitForConfirmation(
                 $body,
                 RabbitMqTopology::DEFAULT_EXCHANGE,
-                RabbitMqTopology::COMMANDS,
+                $this->resolveTargetQueue($envelope),
+                [CommandEnvelopeFactory::RETRY_HEADER => RedeliveryStamp::getRetryCountFromEnvelope($envelope)],
             );
         } catch (InfrastructureException $exception) {
             throw new TransportException($exception->error->value, previous: $exception);
         }
 
         return $envelope;
+    }
+
+    private function resolveTargetQueue(Envelope $envelope): string
+    {
+        $delay = $envelope->last(DelayStamp::class)?->getDelay() ?? 0;
+
+        return $delay > 0 ? RabbitMqTopology::RETRY_QUEUE_PREFIX . $delay : RabbitMqTopology::COMMANDS;
     }
 
     /** @throws InfrastructureException|LogicException|TransportException */

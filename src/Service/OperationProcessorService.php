@@ -11,7 +11,7 @@ use App\Exception\ErrorKey;
 use App\Exception\Infrastructure\InfrastructureException;
 use App\Factory\OperationFactory;
 use App\Gateway\Contract\OperationTransactionInterface;
-use App\Gateway\Contract\EventPublisherInterface;
+use App\Gateway\Contract\OutboxWriterInterface;
 use App\Mapper\OperationMapper;
 use App\Repository\Contract\OperationRepositoryInterface;
 use App\ValueObject\OperationState;
@@ -23,7 +23,7 @@ final readonly class OperationProcessorService
         private OperationTransactionInterface $operationTransaction,
         private OperationRepositoryInterface $operationRepository,
         private BalanceOperationService $balanceOperationService,
-        private EventPublisherInterface $eventPublisher,
+        private OutboxWriterInterface $outboxWriter,
         private OperationFactory $operationFactory,
         private OperationMapper $operationMapper,
     ) {
@@ -33,19 +33,14 @@ final readonly class OperationProcessorService
     public function process(BalanceOperationDto $command): void
     {
         $initial = $this->operationFactory->createFromCommand($command);
-        $event = null;
         $this->operationTransaction->execute(
-            processNewOperation: function () use ($command, $initial, &$event): void {
-                $event = $this->processNewOperation($command, $initial);
+            processNewOperation: function () use ($command, $initial): void {
+                $this->processNewOperation($command, $initial);
             },
-            onDuplicate: function (Throwable $exception) use ($initial, &$event): void {
-                $event = null;
+            onDuplicate: function (Throwable $exception) use ($initial): void {
                 $this->assertDuplicateMatchesCommand($initial, $exception);
             },
         );
-        if ($event !== null) {
-            $this->eventPublisher->publishOperationResult($event);
-        }
     }
 
     /** @throws BusinessException|InfrastructureException */
@@ -58,7 +53,7 @@ final readonly class OperationProcessorService
     }
 
     /** @throws Throwable */
-    private function processNewOperation(BalanceOperationDto $command, OperationState $initial): BalanceEventDto
+    private function processNewOperation(BalanceOperationDto $command, OperationState $initial): void
     {
         $operation = $this->operationMapper->toEntity($initial);
         $this->operationRepository->register($operation);
@@ -71,11 +66,12 @@ final readonly class OperationProcessorService
         }
 
         $this->operationMapper->toEntity($result, $operation);
-
-        return new BalanceEventDto(
+        $event = new BalanceEventDto(
             $command->operationId,
             $command,
             $result->error,
         );
+
+        $this->outboxWriter->saveEventForPublication($event);
     }
 }

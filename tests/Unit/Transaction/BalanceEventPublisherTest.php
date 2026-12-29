@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Tests\Unit\Transaction;
 
 use App\Dto\Message\BalanceEventDto;
+use App\Entrypoint\Messenger\Handler\BalanceEventHandler;
 use App\Exception\ErrorKey;
 use App\Exception\Infrastructure\InfrastructureException;
 use App\Gateway\Contract\MessagePublisherInterface;
@@ -13,6 +14,7 @@ use App\Tests\Unit\MessageServices;
 use JsonException;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
+use Throwable;
 
 final class BalanceEventPublisherTest extends TestCase
 {
@@ -32,5 +34,16 @@ final class BalanceEventPublisherTest extends TestCase
             self::assertSame(ErrorKey::MessageEncodingFailed, $exception->error);
             self::assertInstanceOf(JsonException::class, $exception->getPrevious());
         }
+    }
+
+    /** @throws Throwable */
+    public function testPublishFailureReachesMessenger(): void
+    {
+        $messagePublisher = $this->createStub(MessagePublisherInterface::class);
+        $messagePublisher->method(self::PUBLISH)->willThrowException(new InfrastructureException(ErrorKey::PublishFailed));
+        $handler = new BalanceEventHandler(new BalanceEventPublisher(new NullLogger(), $messagePublisher, MessageServices::codec()));
+
+        $this->expectException(InfrastructureException::class);
+        $handler(BalanceEventFixture::credit());
     }
 }

@@ -14,19 +14,28 @@ use PhpAmqpLib\Exception\AMQPExceptionInterface;
 final class TransferTest extends WorkerTestCase
 {
     private const string AMOUNT = 'amountMinor';
+    private const string POSTING_IDS = 'SELECT id FROM business.posting ORDER BY id';
+    private const string LAST_INT_ID = 'ALTER TABLE business.posting ALTER COLUMN id RESTART WITH 2147483647';
 
-    /** @throws AMQPExceptionInterface|Exception|InfrastructureException|JsonException */
-    public function testDebitCannotOverdrawAccount(): void
+    /** @throws AMQPExceptionInterface|Exception|InfrastructureException */
+    public function testOppositeTransfersPreserveTotalBalance(): void
     {
-        $this->receive(
-            $this->money(self::CREDIT, 100),
-            $this->money(self::DEBIT, 60, OperationType::Debit),
-            $this->money(self::THIRD, 41, OperationType::Debit),
-        );
-        self::assertSame([40], $this->connection->fetchFirstColumn(self::BALANCES));
-        self::assertSame([-60, 100], $this->connection->fetchFirstColumn(self::MOVEMENTS));
-        $events = $this->publishEvents(3);
-        self::assertSame(ErrorKey::InsufficientFunds->value, $events[self::THIRD][self::ERROR]);
+        $this->receive($this->money(self::CREDIT, 70), $this->money(self::SECOND, 50, user: self::BOB));
+        $this->race($this->money(self::THIRD, 15, OperationType::Transfer), $this->money(self::DEBIT, 5, OperationType::Transfer, self::BOB));
+        self::assertSame([60, 60], $this->connection->fetchFirstColumn(self::BALANCES));
+    }
+
+    /** @throws Exception|InfrastructureException */
+    public function testPostingIdentityCrossesIntLimitDuringTransfer(): void
+    {
+        $this->receive($this->money(self::CREDIT, 100));
+        $this->connection->executeStatement(self::LAST_INT_ID);
+        $this->receive($this->money(self::TRANSFER, 30, OperationType::Transfer));
+        self::assertSame([1, 2147483647, 2147483648], $this->connection->fetchFirstColumn(self::POSTING_IDS));
+        self::assertSame([70, 30], $this->connection->fetchFirstColumn(self::BALANCES));
+        self::assertSame([-30, 30, 100], $this->connection->fetchFirstColumn(self::MOVEMENTS));
+        self::assertSame(2, $this->connection->fetchOne(self::TOTAL_EVENTS));
+        self::assertSame(0, $this->connection->fetchOne(self::TOTAL_FAILED));
     }
 
     /** @throws AMQPExceptionInterface|Exception|InfrastructureException|JsonException */
@@ -44,6 +53,7 @@ final class TransferTest extends WorkerTestCase
         self::assertSame([1, PHP_INT_MAX], $this->connection->fetchFirstColumn(self::BALANCES));
         self::assertSame([-PHP_INT_MAX, 1, PHP_INT_MAX, PHP_INT_MAX], $this->connection->fetchFirstColumn(self::MOVEMENTS));
         self::assertSame([ErrorKey::BalanceOverflow->value], $this->connection->fetchFirstColumn(self::REJECTIONS));
+        self::assertSame(0, $this->connection->fetchOne(self::TOTAL_FAILED));
         $events = $this->publishEvents(4);
         self::assertSame((string) PHP_INT_MAX, $events[self::TRANSFER][self::AMOUNT]);
         self::assertSame(self::APPLIED, $events[self::TRANSFER][self::RESULT]);

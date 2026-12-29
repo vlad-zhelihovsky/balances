@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Tests\Unit;
 
 use App\Gateway\Infrastructure\Codec\BalanceMessageCodec;
+use App\Gateway\Infrastructure\Messenger\Serializer\StoredMessageGuard;
+use Symfony\Component\Messenger\Transport\Serialization\Serializer as MessengerSerializer;
 use Symfony\Component\PropertyInfo\Extractor\ReflectionExtractor;
 use Symfony\Component\Serializer\Encoder\JsonEncoder;
 use Symfony\Component\Serializer\Mapping\Factory\ClassMetadataFactory;
@@ -22,6 +24,11 @@ final class MessageServices
     public static function codec(): BalanceMessageCodec
     {
         return new BalanceMessageCodec(self::serializer(), Validation::createValidatorBuilder()->enableAttributeMapping()->getValidator());
+    }
+
+    public static function storage(): StoredMessageGuard
+    {
+        return new StoredMessageGuard(new MessengerSerializer(self::serializer()), Validation::createValidatorBuilder()->enableAttributeMapping()->getValidator());
     }
 
     private static function serializer(): Serializer
