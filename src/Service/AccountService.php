@@ -20,4 +20,21 @@ final readonly class AccountService
     {
         $this->accountMapper->toEntity($this->accountMapper->toValueObject($account)->credit($amount), $account);
     }
+
+    /** @throws BusinessException */
+    public function debit(Account $account, Money $amount): void
+    {
+        $this->accountMapper->toEntity($this->accountMapper->toValueObject($account)->debit($amount), $account);
+    }
+
+    /** @throws BusinessException */
+    public function transfer(Account $source, Account $target, Money $amount): void
+    {
+        // A business rejection is committed, so calculate both balances before writing either.
+        $sourceBalance = $this->accountMapper->toValueObject($source)->debit($amount);
+        $targetBalance = $this->accountMapper->toValueObject($target)->credit($amount);
+
+        $this->accountMapper->toEntity($sourceBalance, $source);
+        $this->accountMapper->toEntity($targetBalance, $target);
+    }
 }

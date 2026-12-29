@@ -35,6 +35,12 @@ final readonly class OperationState
     }
 
     /** @throws BusinessException */
+    public function recipient(): Identifier
+    {
+        return $this->recipientId ?? throw new BusinessException(ErrorKey::InvalidIdentifier);
+    }
+
+    /** @throws BusinessException */
     public function amount(): Money
     {
         return $this->amount ?? throw new BusinessException(ErrorKey::InvalidAmount);
@@ -49,6 +55,14 @@ final readonly class OperationState
             && $this->amount?->currency->value === $operation->amount?->currency->value
             && $this->amount?->amountInMinorUnits === $operation->amount?->amountInMinorUnits
             && $this->holdId?->value === $operation->holdId?->value;
+    }
+
+    /** @throws BusinessException */
+    public function assertTransferAllowed(): void
+    {
+        if ($this->type === OperationType::Transfer && $this->userId?->value === $this->recipientId?->value) {
+            throw new BusinessException(ErrorKey::SelfTransfer);
+        }
     }
 
     /** @throws BusinessException */
@@ -78,8 +92,9 @@ final readonly class OperationState
     /** @throws BusinessException */
     private function assertValidFields(): void
     {
+        $needsRecipient = $this->type === OperationType::Transfer;
         if ($this->hasWrongPresence($this->userId, true)
-            || $this->recipientId !== null
+            || $this->hasWrongPresence($this->recipientId, $needsRecipient)
             || $this->holdId !== null
         ) {
             throw new BusinessException(ErrorKey::InvalidIdentifier);

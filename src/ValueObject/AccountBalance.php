@@ -30,4 +30,20 @@ final readonly class AccountBalance
     {
         return new self($this->totalBalance->add($amount), $this->reservedBalance);
     }
+
+    /** @throws BusinessException */
+    public function debit(Money $amount): self
+    {
+        $this->assertAvailable($amount);
+
+        return new self($this->totalBalance->subtract($amount), $this->reservedBalance);
+    }
+
+    /** @throws BusinessException */
+    private function assertAvailable(Money $amount): void
+    {
+        if ($amount->isGreaterThan($this->availableBalance())) {
+            throw new BusinessException(ErrorKey::InsufficientFunds);
+        }
+    }
 }

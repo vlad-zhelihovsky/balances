@@ -22,4 +22,10 @@ final readonly class PostingAmount
     {
         return new self($amount->amountInMinorUnits);
     }
+
+    /** @throws BusinessException */
+    public static function debit(Money $amount): self
+    {
+        return new self(-$amount->amountInMinorUnits);
+    }
 }
