@@ -4,3 +4,17 @@ doctrine:
         server_version: '17'
         logging: false
         profiling: false
+    orm:
+        use_schema_editor_api: true
+        naming_strategy: doctrine.orm.naming_strategy.underscore_number_aware
+        mappings:
+            App:
+                type: attribute
+                dir: '%kernel.project_dir%/src/Entity'
+                is_bundle: false
+                prefix: App\Entity
+doctrine_migrations:
+    migrations_paths:
+        DoctrineMigrations: '%kernel.project_dir%/migrations'
+    enable_profiler: false
+    all_or_nothing: true

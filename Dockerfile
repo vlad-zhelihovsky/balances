@@ -25,5 +25,6 @@ RUN --mount=type=cache,target=/home/docker/.composer/cache,uid=1000,gid=1000 \
     composer install --no-dev --no-interaction --prefer-dist --no-progress
 COPY --chown=docker:docker bin/ bin/
 COPY --chown=docker:docker config/ config/
+COPY --chown=docker:docker migrations/ migrations/
 COPY --chown=docker:docker src/ src/
 COPY --chown=docker:docker translations/ translations/

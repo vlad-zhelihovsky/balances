@@ -7,10 +7,25 @@ services:
         resource: '../src/'
         exclude: '../src/{Dto,Entity,Enum,Exception,Kernel.php,ValueObject}'
 
+    Symfony\Component\Messenger\Transport\Receiver\MessageCountAwareInterface $commandQueue:
+        alias: App\Gateway\Infrastructure\Messenger\Transport\RabbitMqCommandTransport
+
+    # Reconnecting a retry publisher must not close an unacknowledged delivery.
     App\Gateway\Infrastructure\RabbitMq\RabbitMqConnection:
         shared: false
         arguments:
             $url: '%env(AMQP_URL)%'
+
+    balances.migration_create:
+        class: Doctrine\Migrations\Tools\Console\Command\GenerateCommand
+        arguments: ['@doctrine.migrations.dependency_factory', 'migration:create']
+        autoconfigure: false
+        tags:
+            - { name: console.command, command: 'migration:create' }
+
+    App\Gateway\Contract\EntityManagerResetterInterface:
+        class: App\Gateway\Contract\EntityManagerResetterInterface
+        from_callable: ['@doctrine', 'resetManager']
 
 when@dev: &local
     services:

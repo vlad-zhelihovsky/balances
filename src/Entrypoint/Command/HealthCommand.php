@@ -11,9 +11,7 @@ use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Output\OutputInterface;
-use App\Gateway\Infrastructure\RabbitMq\RabbitMqConnection;
-use App\Gateway\Infrastructure\RabbitMq\RabbitMqTopology;
-use PhpAmqpLib\Exception\AMQPExceptionInterface;
+use Symfony\Component\Messenger\Transport\Receiver\MessageCountAwareInterface;
 
 #[AsCommand(name: 'balances:health', description: 'Check PostgreSQL and the RabbitMQ command queue.')]
 final class HealthCommand extends Command
@@ -25,7 +23,7 @@ final class HealthCommand extends Command
 
     public function __construct(
         private readonly Connection $connection,
-        private readonly RabbitMqConnection $broker,
+        private readonly MessageCountAwareInterface $commandQueue,
     ) {
         parent::__construct();
     }
@@ -41,8 +39,8 @@ final class HealthCommand extends Command
         }
 
         try {
-            $this->broker->getOrOpenChannel()->queue_declare(RabbitMqTopology::COMMANDS, true);
-        } catch (AMQPExceptionInterface|InfrastructureException) {
+            $this->commandQueue->getMessageCount();
+        } catch (InfrastructureException) {
             $output->writeln(self::BROKER_FAILURE);
 
             return self::FAILURE;

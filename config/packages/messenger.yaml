@@ -1,0 +1,16 @@
+framework:
+    messenger:
+        transports:
+            commands:
+                dsn: 'balances://commands'
+                retry_strategy: { max_retries: 0 }
+            outbox:
+                dsn: 'doctrine://default'
+                serializer: messenger.transport.symfony_serializer
+                options: { table_name: messaging.outbox, queue_name: outbox, auto_setup: false, use_notify: false, redeliver_timeout: 60 }
+            failed:
+                dsn: 'doctrine://default'
+                serializer: messenger.transport.symfony_serializer
+                options: { table_name: messaging.failed, queue_name: failed, auto_setup: false, use_notify: false }
+        routing:
+            App\Dto\Message\BalanceOperationDto: commands

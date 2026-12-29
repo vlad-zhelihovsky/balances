@@ -12,6 +12,21 @@ x-php: &php
   volumes:
     - .:/var/www/html
 
+x-consumer: &consumer
+  <<: *php
+  pull_policy: never
+  restart: unless-stopped
+  depends_on:
+    php:
+      condition: service_completed_successfully
+  healthcheck:
+    test: ["CMD", "php", "bin/console", "balances:health"]
+    interval: 15s
+    timeout: 8s
+    retries: 3
+    start_period: 10s
+    start_interval: 2s
+
 services:
   php:
     <<: *php
@@ -26,7 +41,14 @@ services:
         composer install --no-interaction
         php bin/console cache:clear
         php bin/console doctrine:database:create --if-not-exists
+        php bin/console doctrine:migrations:migrate -n
         php bin/console balances:setup
+
+  worker:
+    <<: *consumer
+    command: ["php", "bin/console", "messenger:consume", "commands", "--sleep=0.05", "--time-limit=3600", "--memory-limit=256M", "-v"]
+    deploy:
+      replicas: ${WORKER_REPLICAS:-3}
 
   test:
     profiles: [test]
